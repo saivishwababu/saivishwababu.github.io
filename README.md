@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000/saivishwababu/>. Next.js serves the configured project-site base path locally as well.
+Open <http://localhost:3000/>.
 
 ## Production build
 
@@ -38,7 +38,7 @@ git push -u origin main
 3. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
 4. The included `.github/workflows/deploy.yml` builds the static export and deploys `out/` on every push to `main`. GitHub Pages serves the site at `https://saivishwababu.github.io/saivishwababu/`.
 
-If you change the repository name, update `NEXT_PUBLIC_BASE_PATH` in `.github/workflows/deploy.yml` to the matching `/<repository-name>` before publishing.
+This repository is configured as the account's root GitHub Pages site, so it uses root-relative asset paths. If you deploy it as a project site instead, set `NEXT_PUBLIC_BASE_PATH` to `/<repository-name>` in the GitHub Actions build step.
 
 ## Update content
 
