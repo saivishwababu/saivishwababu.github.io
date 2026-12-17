@@ -1,4 +1,4 @@
-export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/sai-vishwa-portfolio";
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "/saivishwababu";
 export const asset = (path: string) => `${basePath}${path.startsWith("/") ? path : `/${path}`}`;
 
 export const person = {

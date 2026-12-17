@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open <http://localhost:3000/sai-vishwa-portfolio/>. Next.js serves the configured project-site base path locally as well.
+Open <http://localhost:3000/saivishwababu/>. Next.js serves the configured project-site base path locally as well.
 
 ## Production build
 
@@ -24,21 +24,21 @@ The static site is written to `out/`. To build for a different GitHub Pages repo
 
 ## Publish with GitHub Pages
 
-1. Create a new GitHub repository named `sai-vishwa-portfolio` under `saivishwababu`.
+1. Use the `saivishwababu` repository under the `saivishwababu` account.
 2. From this folder, initialize and push the source:
 
 ```bash
 git init -b main
 git add .
 git commit -m "Build static AI portfolio"
-git remote add origin https://github.com/saivishwababu/sai-vishwa-portfolio.git
+git remote add origin https://github.com/saivishwababu/saivishwababu.git
 git push -u origin main
 ```
 
 3. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
-4. The included `.github/workflows/deploy.yml` builds the static export and deploys `out/` on every push to `main`. After the first successful workflow, GitHub Pages serves the site at `https://saivishwababu.github.io/sai-vishwa-portfolio/`.
+4. The included `.github/workflows/deploy.yml` builds the static export and deploys `out/` on every push to `main`. GitHub Pages serves the site at `https://saivishwababu.github.io/saivishwababu/`.
 
-If you choose another repository name, update `NEXT_PUBLIC_BASE_PATH` in `.github/workflows/deploy.yml` to the matching `/<repository-name>` before publishing.
+If you change the repository name, update `NEXT_PUBLIC_BASE_PATH` in `.github/workflows/deploy.yml` to the matching `/<repository-name>` before publishing.
 
 ## Update content
 
