@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowDownRight, ArrowUpRight, Check, Download, Github, Linkedin, Menu, MoveUp, X } from "lucide-react";
 import { asset, certifications, education, experience, featuredProjects, moreProjects, person, skills, type Project } from "@/data/portfolio";
 import { MobileProjectVisual, ProjectVisual } from "@/components/ProjectVisual";
+import { LiquidSculpture } from "@/components/LiquidSculpture";
+import { useHeroParallax } from "@/components/useHeroParallax";
 
 const navigation = [
   ["#top", "Home"], ["#about", "About"], ["#projects", "Projects"],
@@ -132,8 +134,10 @@ function SectionLabel({ number, children }: { number: string; children: React.Re
 }
 
 function Hero() {
-  return <section className="hero" id="top">
+  const { heroRef, pointer } = useHeroParallax();
+  return <section ref={heroRef} className="hero" id="top">
     <div className="hero-field" aria-hidden="true"/>
+    <div className="hero-cursor-glow" aria-hidden="true"/>
     <div className="hero-inner frame">
       <div className="hero-content">
         <div className="hero-eyebrow"><span className="signal-dot"/> AI ENGINEERING / DATA SCIENCE</div>
@@ -153,10 +157,10 @@ function Hero() {
       </div>
       <figure className="hero-art" aria-hidden="true">
         <div className="hero-art-canvas">
-          <span className="art-coordinate">LATENT SPACE / 01</span>
-          <img src={asset("/embedding-field.svg")} alt="" width="760" height="520" fetchPriority="high"/>
+          <span className="art-coordinate">LIQUID STUDY / 01</span>
+          <LiquidSculpture pointer={pointer}/>
         </div>
-        <figcaption><span>FIG. 01 / EMBEDDING FIELD</span><span>FEATURE SPACE</span></figcaption>
+        <figcaption><span>FIG. 01 / LIQUID SCULPTURE</span><span>GENERATIVE FORM</span></figcaption>
       </figure>
       <div className="hero-rail"><span><i/> Open to AI/ML roles and research in Germany</span>
         <a className="hero-scroll" href="#about">Scroll to explore <ArrowDown size={15}/></a></div>

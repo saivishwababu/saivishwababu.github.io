@@ -29,7 +29,7 @@ For a separate project site, set `NEXT_PUBLIC_BASE_PATH` to `/<repository-name>`
 - Edit `data/portfolio.ts` for personal details, projects, skills, experience and education.
 - Replace `public/Sai_Vishwa_Babu_CV.pdf` to update the downloadable CV.
 - The About section currently uses `public/portrait-placeholder.svg`. To add your photo, place it in `public/` and update the image source, dimensions and alt text in the `About` component in `components/PortfolioSite.tsx`. Update the figure caption there as well.
-- The original hero embedding field is `public/embedding-field.svg`. Regenerate it with `python3 scripts/generate-embedding-field.py`; no extra packages are needed.
+- The hero sculpture is generated in WebGL by `components/LiquidSculpture.tsx`. Its static fallback is `public/liquid-sculpture.png`. Cursor parallax is implemented in `components/useHeroParallax.ts` and respects reduced-motion and pointer preferences.
 - The social preview and favicon are `public/og-card.png` and `public/monogram.svg`.
 
 Project details use native disclosure elements. The featured project filters, mobile menu and back-to-top control work without a backend. The site uses a single dark color theme.
