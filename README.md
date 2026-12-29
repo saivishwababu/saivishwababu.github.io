@@ -20,17 +20,17 @@ npm run typecheck
 npm run build
 ~~~
 
-The static export is in \`out/\`. The GitHub Actions workflow in \`.github/workflows/deploy.yml\` builds and deploys it on pushes to \`main\`. In **Settings → Pages**, select **GitHub Actions** as the source. The root site is https://saivishwababu.github.io/.
+The static export is in `out/`. The GitHub Actions workflow in `.github/workflows/deploy.yml` builds and deploys it on pushes to `main`. In **Settings → Pages**, select **GitHub Actions** as the source. The root site is https://saivishwababu.github.io/.
 
-For a separate project site, set \`NEXT_PUBLIC_BASE_PATH\` to \`/<repository-name>\` during the build. Both Next.js and the public asset helper use this value.
+For a separate project site, set `NEXT_PUBLIC_BASE_PATH` to `/<repository-name>` during the build. Both Next.js and the public asset helper use this value.
 
 ## Content and artwork
 
-- Edit \`data/portfolio.ts\` for personal details, projects, skills, experience and education.
-- Replace \`public/Sai_Vishwa_Babu_CV.pdf\` to update the downloadable CV.
-- The About section currently uses \`public/portrait-placeholder.svg\`. To add your photo, place it in \`public/\` and update the image source, dimensions and alt text in the \`About\` component in \`components/PortfolioSite.tsx\`. Update the figure caption there as well.
-- The original hero ribbon is \`public/manifold.svg\`. Regenerate it with \`python3 scripts/generate-manifold.py\`; no extra packages are needed.
-- The social preview and favicon are \`public/og-card.png\` and \`public/monogram.svg\`.
+- Edit `data/portfolio.ts` for personal details, projects, skills, experience and education.
+- Replace `public/Sai_Vishwa_Babu_CV.pdf` to update the downloadable CV.
+- The About section currently uses `public/portrait-placeholder.svg`. To add your photo, place it in `public/` and update the image source, dimensions and alt text in the `About` component in `components/PortfolioSite.tsx`. Update the figure caption there as well.
+- The original hero embedding field is `public/embedding-field.svg`. Regenerate it with `python3 scripts/generate-embedding-field.py`; no extra packages are needed.
+- The social preview and favicon are `public/og-card.png` and `public/monogram.svg`.
 
 Project details use native disclosure elements. The featured project filters, mobile menu and back-to-top control work without a backend. The site uses a single dark color theme.
 

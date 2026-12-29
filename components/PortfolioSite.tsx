@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowDownRight, ArrowUpRight, Check, Download, Github, Linkedin, Menu, MoveUp, X } from "lucide-react";
 import { asset, certifications, education, experience, featuredProjects, moreProjects, person, skills, type Project } from "@/data/portfolio";
 import { MobileProjectVisual, ProjectVisual } from "@/components/ProjectVisual";
@@ -26,47 +26,100 @@ function Header() {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("#top");
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  const pending = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
 
-  useEffect(() => {
-    const onScroll = () => {
-      let current = "#top";
-      for (const [href] of navigation) {
-        const section = document.querySelector(href);
-        if (section && section.getBoundingClientRect().top <= 145) current = href;
-      }
-      setActive(current);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => window.removeEventListener("scroll", onScroll);
+  const updateActive = useCallback(() => {
+    const threshold = (headerRef.current?.offsetHeight ?? 75) + 32;
+    let current: string = "#top";
+    for (const [href] of navigation) {
+      const section = document.querySelector(href);
+      if (section && section.getBoundingClientRect().top <= threshold) current = href;
+    }
+    if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2 && window.scrollY > 0) current = "#contact";
+    setActive(current);
   }, []);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && open) { setOpen(false); toggleRef.current?.focus(); }
-    };
-    const close = () => setOpen(false);
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("hashchange", close);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      window.removeEventListener("hashchange", close);
-    };
-  }, [open]);
+  const finishNavigation = useCallback(() => {
+    pending.current = false;
+    updateActive();
+  }, [updateActive]);
 
-  return <header className="site-header">
+  const beginNavigation = useCallback((href: string) => {
+    setOpen(false);
+    if (!navigation.some(([id]) => id === href)) return;
+    setActive(href);
+    pending.current = true;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(finishNavigation, 1200);
+  }, [finishNavigation]);
+
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      if (pending.current) {
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(finishNavigation, 180);
+      } else if (!frame) {
+        frame = window.requestAnimationFrame(() => { frame = 0; updateActive(); });
+      }
+    };
+    const onHash = () => beginNavigation(window.location.hash || "#top");
+    const interrupt = () => {
+      if (pending.current) {
+        window.clearTimeout(timer.current);
+        finishNavigation();
+      }
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (headerRef.current?.querySelector(".is-open")) {
+          setOpen(false);
+          toggleRef.current?.focus();
+        }
+      }
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(event.key)) interrupt();
+    };
+    const onPointer = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const desktop = window.matchMedia("(min-width: 851px)");
+    const onResize = () => { if (desktop.matches) setOpen(false); if (!pending.current) updateActive(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener("wheel", interrupt, { passive: true });
+    window.addEventListener("touchstart", interrupt, { passive: true });
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    desktop.addEventListener("change", onResize);
+    if (window.location.hash) onHash(); else updateActive();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("wheel", interrupt);
+      window.removeEventListener("touchstart", interrupt);
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+      desktop.removeEventListener("change", onResize);
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(timer.current);
+    };
+  }, [beginNavigation, finishNavigation, updateActive]);
+
+  return <header ref={headerRef} className="site-header">
     <div className="nav-shell">
-      <a className="brand" href="#top" onClick={() => setOpen(false)} aria-label="Sai Vishwa Babu, home">
+      <a className="brand" href="#top" onClick={() => beginNavigation("#top")} aria-label="Sai Vishwa Babu, home">
         <BrandMark/><span>Sai Vishwa Babu</span>
       </a>
       <nav id="site-navigation" className={open ? "site-nav is-open" : "site-nav"} aria-label="Main navigation">
-        {navigation.map(([href, label]) => <a key={href} href={href} onClick={() => setOpen(false)}
+        {navigation.map(([href, label]) => <a key={href} href={href} onClick={() => beginNavigation(href)}
           aria-current={active === href ? "location" : undefined}>{label}</a>)}
       </nav>
       <div className="nav-actions">
         <a className="nav-cv" href={asset(person.cv)} download aria-label="Download CV"><Download size={15}/> <span>CV</span></a>
         <button ref={toggleRef} className="menu-toggle" type="button" aria-controls="site-navigation"
-          aria-expanded={open} aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(!open)}>
+          aria-expanded={open} aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(value => !value)}>
           {open ? <X size={21}/> : <Menu size={21}/>}
         </button>
       </div>
@@ -81,16 +134,10 @@ function SectionLabel({ number, children }: { number: string; children: React.Re
 function Hero() {
   return <section className="hero" id="top">
     <div className="hero-field" aria-hidden="true"/>
-    <div className="hero-art" aria-hidden="true">
-      <span className="art-coordinate art-coordinate-top">FIG. 01 / MANIFOLD STUDY</span>
-      <img src={asset("/manifold.svg")} alt="" width="720" height="500" fetchPriority="high"/>
-    </div>
     <div className="hero-inner frame">
-      <div className="hero-title-block">
+      <div className="hero-content">
         <div className="hero-eyebrow"><span className="signal-dot"/> AI ENGINEERING / DATA SCIENCE</div>
-        <h1>Sai Vishwa Babu<span>.</span></h1>
-      </div>
-      <div className="hero-bottom">
+        <h1>Sai Vishwa<br/>Babu<span>.</span></h1>
         <div className="hero-intro">
           <h2>Building practical AI systems.</h2>
           <p>AI engineer and Data Science &amp; AI master’s student at Saarland University. I build across RAG, agents and computer vision.</p>
@@ -98,12 +145,19 @@ function Hero() {
         <div className="hero-links">
           <a className="pill pill-mint" href="#projects">View projects <ArrowDownRight size={18}/></a>
           <a className="pill pill-outline" href="#contact">Get in touch <ArrowUpRight size={17}/></a>
-          <div className="social-links">
-            <ExternalLink href={person.github}><Github size={16}/> GitHub <ArrowUpRight size={13}/></ExternalLink>
-            <ExternalLink href={person.linkedin}><Linkedin size={16}/> LinkedIn <ArrowUpRight size={13}/></ExternalLink>
-          </div>
+        </div>
+        <div className="social-links">
+          <ExternalLink href={person.github}><Github size={16}/> GitHub <ArrowUpRight size={13}/></ExternalLink>
+          <ExternalLink href={person.linkedin}><Linkedin size={16}/> LinkedIn <ArrowUpRight size={13}/></ExternalLink>
         </div>
       </div>
+      <figure className="hero-art" aria-hidden="true">
+        <div className="hero-art-canvas">
+          <span className="art-coordinate">LATENT SPACE / 01</span>
+          <img src={asset("/embedding-field.svg")} alt="" width="760" height="520" fetchPriority="high"/>
+        </div>
+        <figcaption><span>FIG. 01 / EMBEDDING FIELD</span><span>FEATURE SPACE</span></figcaption>
+      </figure>
       <div className="hero-rail"><span><i/> Open to AI/ML roles and research in Germany</span>
         <a className="hero-scroll" href="#about">Scroll to explore <ArrowDown size={15}/></a></div>
     </div>
