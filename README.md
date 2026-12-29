@@ -32,7 +32,7 @@ For a separate project site, set \`NEXT_PUBLIC_BASE_PATH\` to \`/<repository-nam
 - The original hero ribbon is \`public/manifold.svg\`. Regenerate it with \`python3 scripts/generate-manifold.py\`; no extra packages are needed.
 - The social preview and favicon are \`public/og-card.png\` and \`public/monogram.svg\`.
 
-Project details use native disclosure elements. The featured project filters, mobile menu, theme switch and back-to-top control work without a backend.
+Project details use native disclosure elements. The featured project filters, mobile menu and back-to-top control work without a backend. The site uses a single dark color theme.
 
 ## Research notes
 

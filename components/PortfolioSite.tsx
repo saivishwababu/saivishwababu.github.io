@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowDownRight, ArrowUpRight, Check, Download, Github, Linkedin, Menu, Moon, MoveUp, Pause, Play, Sun, X } from "lucide-react";
+import { ArrowDown, ArrowDownRight, ArrowUpRight, Check, Download, Github, Linkedin, Menu, MoveUp, X } from "lucide-react";
 import { asset, certifications, education, experience, featuredProjects, moreProjects, person, skills, type Project } from "@/data/portfolio";
 import { MobileProjectVisual, ProjectVisual } from "@/components/ProjectVisual";
 
@@ -24,12 +24,10 @@ function ExternalLink({ href, children, className = "" }: { href: string; childr
 
 function Header() {
   const [open, setOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [active, setActive] = useState("#top");
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    setTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
     const onScroll = () => {
       let current = "#top";
       for (const [href] of navigation) {
@@ -56,13 +54,6 @@ function Header() {
     };
   }, [open]);
 
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = next;
-    setTheme(next);
-    try { localStorage.setItem("svb-theme", next); } catch { /* Storage may be unavailable. */ }
-  };
-
   return <header className="site-header">
     <div className="nav-shell">
       <a className="brand" href="#top" onClick={() => setOpen(false)} aria-label="Sai Vishwa Babu, home">
@@ -73,10 +64,6 @@ function Header() {
           aria-current={active === href ? "location" : undefined}>{label}</a>)}
       </nav>
       <div className="nav-actions">
-        <button className="theme-toggle" type="button" onClick={toggleTheme}
-          aria-label={"Switch to " + (theme === "dark" ? "light" : "dark") + " mode"} title="Toggle color theme">
-          {theme === "dark" ? <Sun size={18}/> : <Moon size={18}/>}
-        </button>
         <a className="nav-cv" href={asset(person.cv)} download aria-label="Download CV"><Download size={15}/> <span>CV</span></a>
         <button ref={toggleRef} className="menu-toggle" type="button" aria-controls="site-navigation"
           aria-expanded={open} aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(!open)}>
@@ -123,37 +110,8 @@ function Hero() {
   </section>;
 }
 
-const workflowStages = [
-  { title: "Frame the task", detail: "Define the goal, constraints and next step before choosing a tool." },
-  { title: "Retrieve context", detail: "Find relevant evidence and keep its source attached to the context." },
-  { title: "Use a tool", detail: "Connect the model to a focused tool that can perform the task." },
-  { title: "Check the result", detail: "Validate the output and make the result easy for a person to review." },
-];
-
-function WorkflowStudy() {
-  const [stage, setStage] = useState(0);
-  const [playing, setPlaying] = useState(false);
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setInterval(() => setStage(s => (s + 1) % workflowStages.length), 2400);
-    return () => window.clearInterval(timer);
-  }, [playing]);
-  return <div className="workflow-study reveal">
-    <div className="workflow-heading"><div><span className="micro-label">SYSTEM STUDY / 01</span><h3>Inside an agent workflow</h3></div>
-      <button type="button" className="workflow-play" onClick={() => setPlaying(p => !p)} aria-pressed={playing}>
-        {playing ? <Pause size={15}/> : <Play size={15}/>} {playing ? "Pause" : "Play"} walkthrough
-      </button>
-    </div>
-    <div className="workflow-stages" role="group" aria-label="Explore workflow stages">
-      {workflowStages.map((item, i) => <button key={item.title} type="button" aria-pressed={stage === i}
-        onClick={() => { setStage(i); setPlaying(false); }}><span>0{i + 1}</span>{item.title}</button>)}
-    </div>
-    <p className="workflow-detail">{workflowStages[stage].detail}</p>
-  </div>;
-}
-
 function About() {
-  return <section className="about-section paper-section" id="about">
+  return <section className="about-section editorial-section" id="about">
     <div className="frame section-pad">
       <SectionLabel number="01">About</SectionLabel>
       <div className="about-layout reveal">
@@ -172,24 +130,23 @@ function About() {
           <figcaption><span>PORTRAIT / PLACEHOLDER</span><span>01</span></figcaption>
         </figure>
       </div>
-      <WorkflowStudy/>
     </div>
   </section>;
 }
 
-function ProjectCard({ project, index, compact = false }: { project: Project; index: number; compact?: boolean }) {
+function ProjectCard({ project, index }: { project: Project; index: number }) {
   const details: [string, string][] = [
     ["Problem", project.problem], ["Approach", project.approach],
     ["Implementation", project.implementation ?? project.stack.join(", ")],
     ...(project.result ? [["Results", project.result] as [string, string]] : []),
     ...(project.limitations ? [["Limitations", project.limitations] as [string, string]] : []),
   ];
-  return <article className={"case-card " + (compact ? "case-compact " : "") + "case-" + project.visual}>
-    {!compact && <div className="case-art">
+  return <article className={"case-card case-" + project.visual}>
+    <div className="case-art">
       <div className="case-art-label"><span>FIG. {String(index + 1).padStart(2, "0")}</span><span>{project.kind}</span></div>
       <ProjectVisual kind={project.visual}/>
       <MobileProjectVisual kind={project.visual}/>
-    </div>}
+    </div>
     <div className="case-content">
       <div className="case-meta"><span>{project.kind}</span><span>{String(index + 1).padStart(2, "0")} / 11</span></div>
       <h3>{project.title}</h3>
@@ -211,6 +168,21 @@ function ProjectCard({ project, index, compact = false }: { project: Project; in
   </article>;
 }
 
+function ProjectIndexItem({ project, index }: { project: Project; index: number }) {
+  return <article className="index-item">
+    <details>
+      <summary><span className="index-number">{String(index + 1).padStart(2, "0")}</span>
+        <span className="index-title">{project.title}</span><span className="index-kind">{project.kind}</span><ArrowDown size={16}/>
+      </summary>
+      <div className="index-detail"><p>{project.summary}</p><p>{project.approach}</p>
+        <p className="index-stack">{project.stack.join(" · ")}</p></div>
+    </details>
+    <a className="index-repo" href={project.href} target="_blank" rel="noreferrer" aria-label={"Repository for " + project.title}>
+      <Github size={16}/><span>GitHub</span><ArrowUpRight size={14}/>
+    </a>
+  </article>;
+}
+
 function Projects() {
   const [filter, setFilter] = useState<string>("All work");
   const filtered = useMemo(() => filter === "All work" ? featuredProjects : featuredProjects.filter(p => p.category === filter), [filter]);
@@ -227,16 +199,16 @@ function Projects() {
       <div className="case-grid" aria-live="polite">
         {filtered.map(p => <ProjectCard key={p.id} project={p} index={featuredProjects.indexOf(p)}/>)}
       </div>
-      <div className="more-heading reveal"><div><span className="micro-label">PROJECT INDEX</span><h3>More applied ML</h3></div><p>Further work across privacy, vision and NLP.</p></div>
+      <div className="more-heading reveal"><h3>More applied ML</h3><p>Additional projects</p></div>
       <div className="project-index">
-        {moreProjects.map((p, i) => <ProjectCard key={p.id} project={p} index={i + featuredProjects.length} compact/>)}
+        {moreProjects.map((p, i) => <ProjectIndexItem key={p.id} project={p} index={i}/>)}
       </div>
     </div>
   </section>;
 }
 
 function Skills() {
-  return <section className="skills-section paper-section" id="skills">
+  return <section className="skills-section editorial-section" id="skills">
     <div className="frame section-pad">
       <SectionLabel number="03">Toolkit</SectionLabel>
       <div className="section-title-row reveal"><h2 className="display-heading">Technical <em>skills.</em></h2>

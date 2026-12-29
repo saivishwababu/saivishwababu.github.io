@@ -18,9 +18,9 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: "Sai Vishwa Babu — AI Engineer & ML Researcher", description: "Projects in RAG, AI agents, machine learning and computer vision.", images: [`${siteUrl}/og-card.png`] },
   icons: { icon: `${basePath}/monogram.svg`, shortcut: `${basePath}/monogram.svg` },
-  other: { "color-scheme": "light dark", "format-detection": "telephone=no" },
+  other: { "color-scheme": "dark", "format-detection": "telephone=no" },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: "try{if(localStorage.getItem('svb-theme')==='light')document.documentElement.dataset.theme='light'}catch{}" }} /></head><body>{children}</body></html>;
+  return <html lang="en"><body>{children}</body></html>;
 }
