@@ -109,7 +109,9 @@ function Header() {
     };
   }, [beginNavigation, finishNavigation, updateActive]);
 
-  return <header ref={headerRef} className="site-header">
+  return <header ref={headerRef} className="site-header" onBlur={event => {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+  }}>
     <div className="nav-shell">
       <a className="brand" href="#top" onClick={() => beginNavigation("#top")} aria-label="Sai Vishwa Babu, home">
         <BrandMark/><span>Sai Vishwa Babu</span>
@@ -119,7 +121,7 @@ function Header() {
           aria-current={active === href ? "location" : undefined}>{label}</a>)}
       </nav>
       <div className="nav-actions">
-        <a className="nav-cv" href={asset(person.cv)} download aria-label="Download CV"><Download size={15}/> <span>CV</span></a>
+        <a className="nav-cv" href={asset(person.cv)} download aria-label="Download CV" onClick={() => setOpen(false)}><Download size={15}/> <span>CV</span></a>
         <button ref={toggleRef} className="menu-toggle" type="button" aria-controls="site-navigation"
           aria-expanded={open} aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(value => !value)}>
           {open ? <X size={21}/> : <Menu size={21}/>}
@@ -129,10 +131,6 @@ function Header() {
   </header>;
 }
 
-function SectionLabel({ number, children }: { number: string; children: React.ReactNode }) {
-  return <div className="section-label"><span>{number}</span><i/>{children}</div>;
-}
-
 function Hero() {
   const { heroRef, pointer } = useHeroParallax();
   return <section ref={heroRef} className="hero" id="top">
@@ -140,7 +138,6 @@ function Hero() {
     <div className="hero-cursor-glow" aria-hidden="true"/>
     <div className="hero-inner frame">
       <div className="hero-content">
-        <div className="hero-eyebrow"><span className="signal-dot"/> AI ENGINEERING / DATA SCIENCE</div>
         <h1>Sai Vishwa<br/>Babu<span>.</span></h1>
         <div className="hero-intro">
           <h2>Building practical AI systems.</h2>
@@ -155,13 +152,9 @@ function Hero() {
           <ExternalLink href={person.linkedin}><Linkedin size={16}/> LinkedIn <ArrowUpRight size={13}/></ExternalLink>
         </div>
       </div>
-      <figure className="hero-art" aria-hidden="true">
-        <div className="hero-art-canvas">
-          <span className="art-coordinate">LIQUID STUDY / 01</span>
-          <LiquidSculpture pointer={pointer}/>
-        </div>
-        <figcaption><span>FIG. 01 / LIQUID SCULPTURE</span><span>GENERATIVE FORM</span></figcaption>
-      </figure>
+      <div className="hero-art">
+        <LiquidSculpture pointer={pointer}/>
+      </div>
       <div className="hero-rail"><span><i/> Open to AI/ML roles and research in Germany</span>
         <a className="hero-scroll" href="#about">Scroll to explore <ArrowDown size={15}/></a></div>
     </div>
@@ -171,28 +164,26 @@ function Hero() {
 function About() {
   return <section className="about-section editorial-section" id="about">
     <div className="frame section-pad">
-      <SectionLabel number="01">About</SectionLabel>
       <div className="about-layout reveal">
         <div className="about-copy">
           <h2 className="display-heading">An engineer’s<br/><em>approach to AI.</em></h2>
           <p className="lead-copy">Hi, I’m Sai. I’m pursuing an M.Sc. in Data Science and Artificial Intelligence at Saarland University in Germany.</p>
           <p>I build and evaluate AI applications, from local retrieval systems to multi-agent workflows and computer vision experiments. I like working through the whole problem: framing the task, testing an approach and checking the result.</p>
           <div className="about-principles">
-            <span><b>01</b> Solve the right problem</span>
-            <span><b>02</b> Keep evidence visible</span>
-            <span><b>03</b> Check the result</span>
+            <span>Solve the right problem</span>
+            <span>Keep evidence visible</span>
+            <span>Check the result</span>
           </div>
         </div>
         <figure className="portrait-frame">
-          <div className="portrait-image"><img src={asset("/portrait-placeholder.svg")} alt="Abstract portrait placeholder for Sai Vishwa Babu" width="480" height="560" loading="lazy"/></div>
-          <figcaption><span>PORTRAIT / PLACEHOLDER</span><span>01</span></figcaption>
+          <div className="portrait-image"><img src={asset("/Sai_Vishwa_Babu.webp")} alt="Sai Vishwa Babu" width="578" height="762" loading="lazy" decoding="async"/></div>
         </figure>
       </div>
     </div>
   </section>;
 }
 
-function ProjectCard({ project, index }: { project: Project; index: number }) {
+function ProjectCard({ project }: { project: Project }) {
   const details: [string, string][] = [
     ["Problem", project.problem], ["Approach", project.approach],
     ["Implementation", project.implementation ?? project.stack.join(", ")],
@@ -201,12 +192,10 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   ];
   return <article className={"case-card case-" + project.visual}>
     <div className="case-art">
-      <div className="case-art-label"><span>FIG. {String(index + 1).padStart(2, "0")}</span><span>{project.kind}</span></div>
       <ProjectVisual kind={project.visual}/>
       <MobileProjectVisual kind={project.visual}/>
     </div>
     <div className="case-content">
-      <div className="case-meta"><span>{project.kind}</span><span>{String(index + 1).padStart(2, "0")} / 11</span></div>
       <h3>{project.title}</h3>
       <p className="case-summary">{project.summary}</p>
       {(project.metric || project.metrics) && <div className="case-metric">
@@ -226,11 +215,10 @@ function ProjectCard({ project, index }: { project: Project; index: number }) {
   </article>;
 }
 
-function ProjectIndexItem({ project, index }: { project: Project; index: number }) {
+function ProjectIndexItem({ project }: { project: Project }) {
   return <article className="index-item">
     <details>
-      <summary><span className="index-number">{String(index + 1).padStart(2, "0")}</span>
-        <span className="index-title">{project.title}</span><span className="index-kind">{project.kind}</span><ArrowDown size={16}/>
+      <summary><span className="index-title">{project.title}</span><ArrowDown size={16}/>
       </summary>
       <div className="index-detail"><p>{project.summary}</p><p>{project.approach}</p>
         <p className="index-stack">{project.stack.join(" · ")}</p></div>
@@ -246,7 +234,6 @@ function Projects() {
   const filtered = useMemo(() => filter === "All work" ? featuredProjects : featuredProjects.filter(p => p.category === filter), [filter]);
   return <section className="projects-section" id="projects">
     <div className="frame section-pad">
-      <SectionLabel number="02">Selected work</SectionLabel>
       <div className="section-title-row reveal"><h2 className="display-heading">Selected <em>projects.</em></h2>
         <p>Applied systems and research, from the first question to the evaluation.</p></div>
       <div className="filters" role="group" aria-label="Filter featured projects">
@@ -255,11 +242,11 @@ function Projects() {
         </button>)}
       </div>
       <div className="case-grid" aria-live="polite">
-        {filtered.map(p => <ProjectCard key={p.id} project={p} index={featuredProjects.indexOf(p)}/>)}
+        {filtered.map(p => <ProjectCard key={p.id} project={p}/>)}
       </div>
-      <div className="more-heading reveal"><h3>More applied ML</h3><p>Additional projects</p></div>
+      <div className="more-heading reveal"><h3>More applied ML</h3></div>
       <div className="project-index">
-        {moreProjects.map((p, i) => <ProjectIndexItem key={p.id} project={p} index={i}/>)}
+        {moreProjects.map(p => <ProjectIndexItem key={p.id} project={p}/>)}
       </div>
     </div>
   </section>;
@@ -268,12 +255,11 @@ function Projects() {
 function Skills() {
   return <section className="skills-section editorial-section" id="skills">
     <div className="frame section-pad">
-      <SectionLabel number="03">Toolkit</SectionLabel>
       <div className="section-title-row reveal"><h2 className="display-heading">Technical <em>skills.</em></h2>
         <p>Tools and methods used across my projects.</p></div>
       <div className="skills-list">
         {skills.map(group => <article className="skill-row reveal" key={group.title}>
-          <span className="row-index">{group.index}</span><h3>{group.title}</h3>
+          <h3>{group.title}</h3>
           <p>{group.items.join(" / ")}</p>
         </article>)}
       </div>
@@ -284,7 +270,6 @@ function Skills() {
 function Journey() {
   return <section className="journey-section">
     <div className="frame section-pad">
-      <SectionLabel number="04">Journey</SectionLabel>
       <div className="section-title-row reveal"><h2 className="display-heading">Experience &amp;<br/><em>education.</em></h2>
         <p>Professional work, teaching and academic foundations.</p></div>
       <div className="journey-grid">
@@ -310,9 +295,9 @@ function Journey() {
         </div>
       </div>
       <div className="credentials reveal">
-        <div><span className="micro-label">RECOGNITION</span><p>Second Place · AgriTech Hackathon 2022</p></div>
-        <div><span className="micro-label">CERTIFICATIONS</span><ul>{certifications.map(c => <li key={c}><Check size={14}/> {c}</li>)}</ul></div>
-        <div><span className="micro-label">LANGUAGES</span><p>English C1 · German B2 · Tamil · Telugu · Hindi</p></div>
+        <div><h4>Recognition</h4><p>Second Place · AgriTech Hackathon 2022</p></div>
+        <div><h4>Certifications</h4><ul>{certifications.map(c => <li key={c}><Check size={14}/> {c}</li>)}</ul></div>
+        <div><h4>Languages</h4><p>English C1 · German B2 · Tamil · Telugu · Hindi</p></div>
       </div>
     </div>
   </section>;
@@ -321,7 +306,6 @@ function Journey() {
 function Contact() {
   return <section className="contact-section" id="contact">
     <div className="frame section-pad">
-      <SectionLabel number="05">Contact</SectionLabel>
       <div className="contact-layout reveal">
         <div><h2 className="display-heading">Let’s build<br/><em>something useful.</em></h2>
           <p>Open to AI/ML engineering, working-student roles and research opportunities in Germany.</p>
@@ -333,7 +317,7 @@ function Contact() {
             <a href={asset(person.cv)} download><Download size={16}/> Download CV</a>
           </div>
         </div>
-        <div className="contact-emblem" aria-hidden="true"><BrandMark/><span>SAARBRÜCKEN / DE</span></div>
+        <div className="contact-emblem" aria-hidden="true"><BrandMark/></div>
       </div>
     </div>
   </section>;
@@ -360,18 +344,18 @@ export default function PortfolioSite() {
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
     <Header/>
-    <main id="main"><Hero/><About/><Projects/><Skills/><Journey/><Contact/></main>
+    <main id="main" tabIndex={-1}><Hero/><About/><Projects/><Skills/><Journey/><Contact/></main>
     <footer className="site-footer">
       <div className="frame footer-inner">
         <div className="footer-brand"><BrandMark/><span>{person.name}</span></div>
         <nav aria-label="Footer navigation"><a href="#projects">Projects</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
         <div className="footer-socials"><ExternalLink href={person.github}>GitHub <ArrowUpRight size={13}/></ExternalLink><ExternalLink href={person.linkedin}>LinkedIn <ArrowUpRight size={13}/></ExternalLink></div>
-        <span className="footer-signature">© Sai Vishwa Babu · Manifold Studio</span>
+        <span className="footer-signature">© Sai Vishwa Babu</span>
       </div>
     </footer>
-    <button className={topVisible ? "back-top is-visible" : "back-top"} type="button" aria-label="Back to top"
-      tabIndex={topVisible ? 0 : -1} onClick={() => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })}>
+    <a className={topVisible ? "back-top is-visible" : "back-top"} href="#top" aria-label="Back to top"
+      tabIndex={topVisible ? 0 : -1}>
       <MoveUp size={18}/>
-    </button>
+    </a>
   </>;
 }

@@ -4,251 +4,255 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { asset } from "@/data/portfolio";
 
 export type MotionPoint = { x: number; y: number };
+type Vec = [number, number, number];
+type Point = { x: number; y: number; z: number };
+type Plate = { points: Vec[]; tint: number };
 
-const vertexSource = `
-precision highp float;
-attribute vec2 aUv;
-uniform float uTime;
-uniform float uAspect;
-uniform vec2 uPointer;
-varying vec3 vPosition;
-varying vec3 vNormal;
+// Thin, intersecting glass planes, arranged in a shared 3D coordinate system.
+const plates: Plate[] = [
+  { points: [[-.55,.08,-.85],[1.15,1.42,-.8],[1.15,-.53,-.8]], tint: .65 },
+  { points: [[-1.82,.48,-.3],[-1.80,.22,-.3],[-.12,-.36,.1],[-.15,-.10,.1]], tint: .55 },
+  { points: [[-.82,.62,.0],[.58,.04,.12],[-.48,-.36,.28]], tint: .9 },
+  { points: [[-.48,-.32,.32],[1.78,-.91,.12],[1.62,-.48,.12],[.62,-.13,.28]], tint: .95 },
+  { points: [[-1.46,-.42,.52],[-1.40,-.83,.52],[.46,-1.43,.68],[.34,-1.03,.68]], tint: .8 },
+  { points: [[-.48,-.34,.52],[.57,.35,.32],[.49,-.62,.30]], tint: .7 },
+];
+const beads: Vec[] = [[-1.02,1.02,.15],[1.68,-.02,.45],[1.21,-1.20,.1],[-.78,-1.20,.15]];
 
-vec3 surface(float u, float v) {
-  float phase = uTime * 0.48;
-  float ring = 0.94 + 0.20 * cos(3.0*u + phase*0.55) + 0.12 * sin(2.0*u - phase*0.4);
-  float a = (0.36 + 0.085*sin(3.0*u + phase)) * cos(v);
-  float b = (0.32 + 0.07*cos(2.0*u - phase)) * sin(v);
-  float twist = 0.65*sin(2.0*u + phase*0.35) + 0.34*cos(3.0*u);
-  float radial = a*cos(twist) - b*sin(twist);
-  float lift = a*sin(twist) + b*cos(twist);
-  float centerZ = 0.24*sin(2.0*u + phase*0.5) + 0.12*cos(3.0*u - phase*0.4);
-  return vec3((ring+radial)*cos(u), (ring+radial)*sin(u), centerZ+lift);
+function rotate([x,y,z]: Vec, ax: number, ay: number, az: number): Vec {
+  const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
+  const x1 = x*cy+z*sy, z1 = -x*sy+z*cy;
+  const y1 = y*cx-z1*sx, z2 = y*sx+z1*cx;
+  return [x1*Math.cos(az)-y1*Math.sin(az), x1*Math.sin(az)+y1*Math.cos(az), z2];
 }
-vec3 rotateX(vec3 p, float a) { return vec3(p.x, cos(a)*p.y-sin(a)*p.z, sin(a)*p.y+cos(a)*p.z); }
-vec3 rotateY(vec3 p, float a) { return vec3(cos(a)*p.x+sin(a)*p.z, p.y, -sin(a)*p.x+cos(a)*p.z); }
-vec3 rotateZ(vec3 p, float a) { return vec3(cos(a)*p.x-sin(a)*p.y, sin(a)*p.x+cos(a)*p.y, p.z); }
-vec3 orient(vec3 p) {
-  p = rotateX(p, 0.48 + 0.20*sin(uTime*0.17) + uPointer.y*0.18);
-  p = rotateY(p, -0.18 + 0.25*sin(uTime*0.20) + uPointer.x*0.22);
-  return rotateZ(p, -0.32 + uTime*0.10);
-}
-void main() {
-  float u = aUv.x * 6.2831853;
-  float v = aUv.y * 6.2831853;
-  vec3 p = surface(u,v);
-  vec3 du = surface(u+0.001,v)-surface(u-0.001,v);
-  vec3 dv = surface(u,v+0.001)-surface(u,v-0.001);
-  vec3 n = normalize(cross(du,dv));
-  vPosition = orient(p);
-  vNormal = orient(n);
-  float w = 4.65-vPosition.z;
-  gl_Position = vec4(vPosition.x*2.95/uAspect, vPosition.y*2.30, 1.02*w-0.202, w);
-}
-`;
 
-const fragmentSource = `
-precision highp float;
-varying vec3 vPosition;
-varying vec3 vNormal;
-
-// Analytic studio softboxes, reflected in the moving surface.
-float boxLight(vec3 r, vec3 direction, vec2 size, float softness) {
-  vec3 d = normalize(direction);
-  vec3 right = normalize(cross(vec3(0.0,1.0,0.0),d));
-  vec3 up = cross(d,right);
-  float facing = dot(r,d);
-  vec2 q = vec2(dot(r,right),dot(r,up)) / max(facing,0.08);
-  vec2 edge = 1.0-smoothstep(size, size+vec2(softness), abs(q));
-  return edge.x*edge.y*smoothstep(0.05,0.25,facing);
-}
-vec3 studio(vec3 r) {
-  float sky = smoothstep(-0.75,0.85,r.y);
-  vec3 c = mix(vec3(0.025,0.009,0.060),vec3(0.30,0.22,0.49),sky);
-  // A dark studio horizon and broad overhead reflection give the metal contrast.
-  float horizon = exp(-pow(abs(r.y+0.10)*5.5, 2.0));
-  c *= 1.0-0.72*horizon;
-  c += vec3(0.36,0.32,0.52)*pow(max(dot(r,normalize(vec3(-0.2,0.75,0.7))),0.0),3.0);
-  float sweep = dot(r,normalize(vec3(0.8,0.35,-0.25)));
-  c += vec3(0.26,0.19,0.47)*exp(-pow(abs(sweep-0.30)*8.0, 2.0));
-  c += vec3(0.58,0.40,0.95)*pow(max(dot(r,normalize(vec3(-0.6,0.8,0.5))),0.0), 8.0);
-  c += vec3(1.75,1.45,2.4)*boxLight(r,vec3(-0.7,0.8,1.0),vec2(0.20,0.65),0.09);
-  c += vec3(0.85,0.56,1.8)*boxLight(r,vec3(0.9,0.3,0.4),vec2(0.10,0.75),0.055);
-  c += vec3(0.55,0.85,0.80)*boxLight(r,vec3(-0.3,-0.6,-0.8),vec2(0.55,0.10),0.10);
-  c += vec3(0.55,0.35,0.95)*boxLight(r,vec3(0.1,1.0,-0.4),vec2(0.9,0.16),0.12);
-  return c;
-}
-void main() {
-  vec3 n = normalize(vNormal);
-  vec3 view = normalize(vec3(0.0,0.0,4.65)-vPosition);
-  if (!gl_FrontFacing) n = -n;
-  float nv = clamp(dot(n,view),0.0,1.0);
-  vec3 reflected = reflect(-view,n);
-  float fresnel = 0.14 + 0.86*pow(1.0-nv,3.0);
-  vec3 metal = studio(reflected);
-  vec3 base = vec3(0.105,0.045,0.23)*(0.4+0.6*max(dot(n,normalize(vec3(-0.6,0.8,1.0))),0.0));
-  vec3 color = metal*(1.12+0.28*fresnel) + base*(0.38-0.18*fresnel);
-  color += vec3(0.20,0.11,0.38)*pow(1.0-nv,4.0);
-  color = color/(vec3(1.0)+color);
-  color = pow(color,vec3(0.4545));
-  gl_FragColor = vec4(color,1.0);
-}
-`;
-
-function createRenderer(canvas: HTMLCanvasElement) {
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: true, powerPreference: "low-power" });
-  if (!gl) return null;
-  const shaders: WebGLShader[] = [];
-  let program: WebGLProgram | null = null;
-  let vertices: WebGLBuffer | null = null;
-  let indices: WebGLBuffer | null = null;
-  const dispose = () => {
-    if (vertices) gl.deleteBuffer(vertices);
-    if (indices) gl.deleteBuffer(indices);
-    if (program) gl.deleteProgram(program);
-    shaders.forEach(shader => gl.deleteShader(shader));
+function render(ctx: CanvasRenderingContext2D, width: number, height: number, time: number, pitch: number, yaw: number) {
+  const scale = Math.min(width/4.55, height/3.35);
+  const ax = pitch + .055*Math.sin(time*.48), ay = yaw + .09*Math.sin(time*.39);
+  const az = .018*Math.sin(time*.31);
+  const project = (v: Vec): Point => {
+    const [x,y,z] = rotate(v,ax,ay,az);
+    const perspective = 5.8/(5.8-z);
+    return { x: width/2+x*scale*perspective, y: height*.48-y*scale*perspective, z };
   };
-  const compile = (type: number, source: string) => {
-    const shader = gl.createShader(type);
-    if (!shader) throw new Error("Shader unavailable");
-    shaders.push(shader);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) || "Shader compilation failed");
-    return shader;
+  ctx.clearRect(0,0,width,height);
+  // A soft reflection underneath the suspended glass.
+  ctx.save();
+  ctx.translate(width*.51,height*.94);
+  ctx.scale(1,.11);
+  const floor = ctx.createRadialGradient(0,0,0,0,0,width*.37);
+  floor.addColorStop(0,"rgba(190,143,255,.42)");
+  floor.addColorStop(.24,"rgba(137,81,238,.20)");
+  floor.addColorStop(1,"rgba(102,52,190,0)");
+  ctx.fillStyle = floor;
+  ctx.fillRect(-width*.4,-width*.4,width*.8,width*.8);
+  ctx.restore();
+
+  const path = (points: Point[]) => {
+    ctx.beginPath();
+    points.forEach((p,i) => i ? ctx.lineTo(p.x,p.y) : ctx.moveTo(p.x,p.y));
+    ctx.closePath();
   };
-  try {
-    program = gl.createProgram();
-    if (!program) throw new Error("Program unavailable");
-    gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSource));
-    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSource));
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("Program link failed");
-    gl.useProgram(program);
-    const rows = 144, columns = 64;
-    const uv: number[] = [], triangles: number[] = [];
-    for (let i = 0; i <= rows; i++) {
-      for (let j = 0; j <= columns; j++) uv.push(i / rows, j / columns);
-    }
-    for (let i = 0; i < rows; i++) {
-      for (let j = 0; j < columns; j++) {
-        const a = i * (columns + 1) + j, b = a + columns + 1;
-        triangles.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-    vertices = gl.createBuffer();
-    indices = gl.createBuffer();
-    if (!vertices || !indices) throw new Error("Buffer unavailable");
-    gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
-    const uvLocation = gl.getAttribLocation(program, "aUv");
-    gl.enableVertexAttribArray(uvLocation);
-    gl.vertexAttribPointer(uvLocation, 2, gl.FLOAT, false, 0, 0);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(triangles), gl.STATIC_DRAW);
-    const time = gl.getUniformLocation(program, "uTime");
-    const aspect = gl.getUniformLocation(program, "uAspect");
-    const pointer = gl.getUniformLocation(program, "uPointer");
-    gl.enable(gl.DEPTH_TEST);
-    gl.enable(gl.CULL_FACE);
-    gl.clearColor(0, 0, 0, 0);
-    return {
-      draw(seconds: number, point: MotionPoint) {
-        gl.viewport(0, 0, canvas.width, canvas.height);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        gl.uniform1f(time, seconds);
-        gl.uniform1f(aspect, canvas.width / canvas.height);
-        gl.uniform2f(pointer, point.x, point.y);
-        gl.drawElements(gl.TRIANGLES, triangles.length, gl.UNSIGNED_SHORT, 0);
-      },
-      dispose,
-    };
-  } catch {
-    dispose();
-    return null;
+  const orbit: Point[] = [];
+  for (let i=0;i<=120;i++) {
+    const t = i/120*Math.PI*2;
+    orbit.push(project([2.02*Math.cos(t), .78*Math.cos(t)+.69*Math.sin(t), .78*Math.sin(t)]));
   }
+  const drawOrbit = (front: boolean) => {
+    ctx.save();
+    ctx.beginPath();
+    let drawing = false;
+    for (let i=1;i<orbit.length;i++) {
+      const a=orbit[i-1], b=orbit[i];
+      if ((a.z+b.z >= 0) === front) {
+        if (!drawing) ctx.moveTo(a.x,a.y);
+        ctx.lineTo(b.x,b.y); drawing = true;
+      } else drawing = false;
+    }
+    ctx.lineWidth = Math.max(1,scale*.009);
+    ctx.strokeStyle = front ? "rgba(219,180,255,.94)" : "rgba(170,116,255,.65)";
+    ctx.shadowColor = "#a85dff"; ctx.shadowBlur = scale*.09;
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawOrbit(false);
+
+  const faces = plates.map(p => {
+    const points = p.points.map(project);
+    return { ...p, points, depth: points.reduce((s,v)=>s+v.z,0)/points.length };
+  }).sort((a,b)=>a.depth-b.depth);
+  for (const face of faces) {
+    const points = face.points;
+    const minX = Math.min(...points.map(p=>p.x)), maxX = Math.max(...points.map(p=>p.x));
+    const minY = Math.min(...points.map(p=>p.y)), maxY = Math.max(...points.map(p=>p.y));
+    // The offset rim gives each sheet a visible, polished thickness.
+    const back = points.map(p=>({x:p.x+scale*.018,y:p.y+scale*.026,z:p.z}));
+    ctx.save();
+    path(back);
+    ctx.fillStyle = "rgba(128,87,217,.15)";
+    ctx.strokeStyle = "rgba(167,125,255,.54)";
+    ctx.lineWidth = Math.max(.7,scale*.006);
+    ctx.fill(); ctx.stroke();
+    for (let i=0;i<points.length;i++) {
+      const j=(i+1)%points.length;
+      path([points[i],points[j],back[j],back[i]]);
+      ctx.fillStyle = "rgba(177,134,255,.32)";
+      ctx.fill();
+    }
+    path(points);
+    const glass = ctx.createLinearGradient(minX,maxY,maxX,minY);
+    glass.addColorStop(0, "rgba(141,90,234,.09)");
+    glass.addColorStop(.24, "rgba(151,105,242,.23)");
+    glass.addColorStop(.43, "rgba(101,63,183,.12)");
+    glass.addColorStop(.60, `rgba(178,135,255,${.24*face.tint})`);
+    glass.addColorStop(.79, `rgba(218,190,255,${.46*face.tint})`);
+    glass.addColorStop(1, "rgba(151,103,248,.15)");
+    ctx.fillStyle = glass; ctx.fill();
+    ctx.save();
+    path(points); ctx.clip();
+    const shine = ctx.createRadialGradient(maxX*.72+minX*.28,minY*.35+maxY*.65,0,
+      maxX*.72+minX*.28,minY*.35+maxY*.65,Math.max(maxX-minX,maxY-minY)*.42);
+    shine.addColorStop(0,`rgba(220,192,255,${.42*face.tint})`);
+    shine.addColorStop(.25,"rgba(167,116,255,.17)");
+    shine.addColorStop(1,"rgba(133,83,242,0)");
+    ctx.fillStyle = shine;
+    ctx.fillRect(minX,minY,maxX-minX,maxY-minY);
+    const corner = points[points.length-2];
+    const glint = ctx.createRadialGradient(corner.x,corner.y,0,corner.x,corner.y,scale*.46);
+    glint.addColorStop(0, `rgba(232,212,255,${.65*face.tint})`);
+    glint.addColorStop(.18, `rgba(181,137,255,${.35*face.tint})`);
+    glint.addColorStop(1,"rgba(145,91,255,0)");
+    ctx.fillStyle = glint;
+    ctx.fillRect(minX,minY,maxX-minX,maxY-minY);
+    ctx.restore();
+    path(points);
+    const rim = ctx.createLinearGradient(minX,minY,maxX,maxY);
+    rim.addColorStop(0,"rgba(241,225,255,1)");
+    rim.addColorStop(.28,"rgba(160,115,255,.45)");
+    rim.addColorStop(.60,"rgba(204,166,255,.84)");
+    rim.addColorStop(1,"rgba(137,87,242,.49)");
+    ctx.strokeStyle = rim; ctx.lineWidth = Math.max(1,scale*.009);
+    ctx.shadowColor = "#a274ff"; ctx.shadowBlur = scale*.045;
+    ctx.stroke();
+    ctx.restore();
+  }
+  drawOrbit(true);
+
+  beads.forEach((v,i) => {
+    const p = project([v[0],v[1]+.025*Math.sin(time*.6+i*1.7),v[2]]);
+    const r = scale*(i===0 ? .10 : .065)*5.8/(5.8-p.z);
+    const sphere = ctx.createRadialGradient(p.x-r*.36,p.y-r*.45,r*.04,p.x,p.y,r);
+    sphere.addColorStop(0,"rgba(241,226,255,.95)");
+    sphere.addColorStop(.16,"rgba(194,157,255,.70)");
+    sphere.addColorStop(.4,"rgba(83,48,148,.33)");
+    sphere.addColorStop(.78,"rgba(35,21,77,.46)");
+    sphere.addColorStop(1,"rgba(187,143,255,.84)");
+    ctx.beginPath(); ctx.arc(p.x,p.y,r,0,Math.PI*2);
+    ctx.fillStyle = sphere; ctx.fill();
+    ctx.strokeStyle = "rgba(197,159,255,.55)"; ctx.lineWidth = .8; ctx.stroke();
+  });
 }
 
 export function LiquidSculpture({ pointer }: { pointer: RefObject<MotionPoint> }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [ready, setReady] = useState(false);
+  const [ready,setReady] = useState(false);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !("IntersectionObserver" in window) || !("ResizeObserver" in window)) return;
+    const ctx = canvas?.getContext("2d", { alpha: true });
+    if (!canvas || !ctx) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarse = window.matchMedia("(pointer: coarse)");
-    let renderer: ReturnType<typeof createRenderer> = null;
-    let visible = false, frame = 0, elapsed = 0, last = 0, lastDraw = 0;
-    let contextLost = false, presented = false;
+    let width=0, height=0, frame=0, last=0, elapsed=0, lastDraw=0;
+    let visible=true, dragging=false, presented=false;
+    let pointerId=-1, startX=0, startY=0, startYaw=0, startPitch=0;
+    let yaw=0, pitch=0, targetYaw=0, targetPitch=0;
+    const stop = () => { if(frame) cancelAnimationFrame(frame); frame=last=lastDraw=0; };
+    const draw = (now: number) => {
+      frame=0;
+      if (!visible || document.hidden) return;
+      const dt=last ? Math.min((now-last)/1000,.05) : 1/60;
+      last=now;
+      if (!reduced.matches) elapsed += dt;
+      const easing = 1-Math.exp(-dt*12);
+      yaw += (targetYaw-yaw)*easing;
+      pitch += (targetPitch-pitch)*easing;
+      if (!coarse.matches || !lastDraw || now-lastDraw >= 32 || reduced.matches) {
+        const p = reduced.matches ? {x:0,y:0} : pointer.current;
+        render(ctx,width,height,elapsed,pitch+p.y*.12,yaw+p.x*.15);
+        lastDraw=now;
+        if (!presented) { presented=true; setReady(true); }
+      }
+      const settling = Math.abs(targetYaw-yaw)+Math.abs(targetPitch-pitch) > .001;
+      if (!reduced.matches || settling) frame=requestAnimationFrame(draw);
+      else last=0;
+    };
+    const start = () => { if (!frame && visible && !document.hidden) frame=requestAnimationFrame(draw); };
     const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, coarse.matches ? 1.25 : 1.5);
-      const width = Math.max(1, Math.round(rect.width * ratio));
-      const height = Math.max(1, Math.round(rect.height * ratio));
-      if (canvas.width !== width || canvas.height !== height) {
-        canvas.width = width;
-        canvas.height = height;
+      const rect=canvas.getBoundingClientRect();
+      width=Math.max(1,rect.width); height=Math.max(1,rect.height);
+      const ratio=Math.min(window.devicePixelRatio || 1,coarse.matches ? 1.25 : 1.5);
+      canvas.width=Math.round(width*ratio); canvas.height=Math.round(height*ratio);
+      ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+      start();
+    };
+    const visibility = () => { stop(); if (!document.hidden) start(); };
+    const observer = "IntersectionObserver" in window ? new IntersectionObserver(([entry]) => {
+      visible=entry.isIntersecting;
+      if (visible) start(); else stop();
+    }) : null;
+    const sizes = "ResizeObserver" in window ? new ResizeObserver(resize) : null;
+    const down = (e: PointerEvent) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      dragging=true; pointerId=e.pointerId; startX=e.clientX; startY=e.clientY;
+      startYaw=targetYaw; startPitch=targetPitch;
+      canvas.setPointerCapture(e.pointerId);
+      canvas.classList.add("is-dragging");
+    };
+    const move = (e: PointerEvent) => {
+      if (!dragging || e.pointerId!==pointerId) return;
+      targetYaw=Math.max(-1.15,Math.min(1.15,startYaw+(e.clientX-startX)*.006));
+      targetPitch=Math.max(-.8,Math.min(.8,startPitch+(e.clientY-startY)*.006));
+      start();
+    };
+    const up = () => { dragging=false; pointerId=-1; canvas.classList.remove("is-dragging"); };
+    const key = (e: KeyboardEvent) => {
+      const changes: Record<string,[number,number]> = {
+        ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,-.15],ArrowDown:[0,.15],Home:[0,0],
+      };
+      if (!changes[e.key]) return;
+      e.preventDefault();
+      if (e.key==="Home") targetYaw=targetPitch=0;
+      else {
+        targetYaw=Math.max(-1.15,Math.min(1.15,targetYaw+changes[e.key][0]));
+        targetPitch=Math.max(-.8,Math.min(.8,targetPitch+changes[e.key][1]));
       }
+      start();
     };
-    const stop = () => {
-      if (frame) cancelAnimationFrame(frame);
-      frame = 0;
-      last = 0;
-      lastDraw = 0;
-    };
-    const tick = (now: number) => {
-      frame = 0;
-      if (!renderer || !visible || document.hidden || contextLost) return;
-      if (last) elapsed += Math.min((now - last) / 1000, 0.05);
-      last = now;
-      if (!coarse.matches || !lastDraw || now - lastDraw >= 32) {
-        renderer.draw(reduced.matches ? 2 : elapsed + 2, reduced.matches ? { x: 0, y: 0 } : pointer.current);
-        lastDraw = now;
-        if (!presented) { presented = true; setReady(true); }
-      }
-      if (!reduced.matches) frame = requestAnimationFrame(tick);
-    };
-    const sync = () => {
-      stop();
-      if (visible && !document.hidden && !contextLost) {
-        if (!renderer) renderer = createRenderer(canvas);
-        if (renderer) { resize(); frame = requestAnimationFrame(tick); }
-      }
-    };
-    const lost = (event: Event) => {
-      event.preventDefault();
-      contextLost = true;
-      stop();
-      renderer = null;
-      presented = false;
-      setReady(false);
-    };
-    const restored = () => { contextLost = false; sync(); };
-    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
-    const resizeObserver = new ResizeObserver(sync);
-    observer.observe(canvas);
-    resizeObserver.observe(canvas);
-    canvas.addEventListener("webglcontextlost", lost);
-    canvas.addEventListener("webglcontextrestored", restored);
-    document.addEventListener("visibilitychange", sync);
-    reduced.addEventListener("change", sync);
-    coarse.addEventListener("change", sync);
+    observer?.observe(canvas); sizes?.observe(canvas); resize();
+    canvas.addEventListener("pointerdown",down);
+    canvas.addEventListener("pointermove",move);
+    canvas.addEventListener("pointerup",up);
+    canvas.addEventListener("pointercancel",up);
+    canvas.addEventListener("lostpointercapture",up);
+    canvas.addEventListener("keydown",key);
+    document.addEventListener("visibilitychange",visibility);
+    reduced.addEventListener("change",visibility);
+    window.addEventListener("resize",resize);
     return () => {
-      stop();
-      observer.disconnect();
-      resizeObserver.disconnect();
-      canvas.removeEventListener("webglcontextlost", lost);
-      canvas.removeEventListener("webglcontextrestored", restored);
-      document.removeEventListener("visibilitychange", sync);
-      reduced.removeEventListener("change", sync);
-      coarse.removeEventListener("change", sync);
-      renderer?.dispose();
+      stop(); observer?.disconnect(); sizes?.disconnect();
+      canvas.removeEventListener("pointerdown",down); canvas.removeEventListener("pointermove",move);
+      canvas.removeEventListener("pointerup",up); canvas.removeEventListener("pointercancel",up);
+      canvas.removeEventListener("lostpointercapture",up); canvas.removeEventListener("keydown",key);
+      document.removeEventListener("visibilitychange",visibility);
+      reduced.removeEventListener("change",visibility); window.removeEventListener("resize",resize);
     };
-  }, [pointer]);
+  },[pointer]);
 
   return <div className="sculpture-stage">
-    <img className={ready ? "sculpture-fallback is-hidden" : "sculpture-fallback"} src={asset("/liquid-sculpture.png")} alt="" width="760" height="520" fetchPriority="high"/>
-    <canvas ref={canvasRef} className={ready ? "sculpture-canvas is-ready" : "sculpture-canvas"} width="760" height="520"/>
+    <img className={ready ? "sculpture-fallback is-hidden" : "sculpture-fallback"} src={asset("/glass-sculpture.png")} alt="" width="760" height="520" fetchPriority="high"/>
+    <canvas ref={canvasRef} className={ready ? "sculpture-canvas is-ready" : "sculpture-canvas"}
+      width="760" height="520" tabIndex={0} role="group"
+      aria-label="Interactive glass sculpture. Drag or use arrow keys to rotate. Press Home to reset."/>
   </div>;
 }
