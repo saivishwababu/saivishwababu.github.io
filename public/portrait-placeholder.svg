@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 560" role="img" aria-labelledby="title">
+  <title id="title">Abstract portrait placeholder</title>
+  <defs>
+    <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#d9c9fc"/><stop offset="1" stop-color="#a888ee"/></linearGradient>
+    <linearGradient id="figure" x2=".8" y2="1"><stop stop-color="#7550bd"/><stop offset="1" stop-color="#39205e"/></linearGradient>
+    <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#4d3086" opacity=".28"/></pattern>
+    <clipPath id="frame"><path d="M0 0h480v560H0z"/></clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#bg)" d="M0 0h480v560H0z"/>
+    <path fill="url(#dots)" d="M0 0h480v560H0z"/>
+    <g fill="none" stroke="#eee3ff" opacity=".55"><circle cx="240" cy="242" r="172"/><circle cx="240" cy="242" r="142"/><path d="M0 242h480M240 0v560M30 32l420 496M450 32 30 528"/></g>
+    <path d="M53 560c9-92 59-142 143-164l10-44h68l10 44c85 22 135 72 143 164Z" fill="url(#figure)"/>
+    <path d="M166 229c0-64 30-105 74-105s74 41 74 105c0 65-32 119-74 119s-74-54-74-119Z" fill="url(#figure)"/>
+    <path d="M166 229c4-48 30-81 74-105-55 0-82 43-82 103l8 24Zm74 119 34-40 16-57-4 60-12 41-34 25Z" fill="#8e6bd0" opacity=".72"/>
+    <path d="M53 560c9-92 59-142 143-164l44 46 44-46c85 22 135 72 143 164" fill="none" stroke="#dfccff" stroke-width="2" opacity=".7"/>
+    <path d="m196 396 44 46 44-46m-44 46v118M94 502l88 58m204-58-88 58" fill="none" stroke="#bda0f2" stroke-width="2" opacity=".7"/>
+  </g>
+</svg>

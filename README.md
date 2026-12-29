@@ -1,51 +1,39 @@
 # Sai Vishwa Babu — Portfolio
 
-A responsive, dark editorial portfolio for AI engineering and machine-learning research. Built with Next.js, TypeScript and CSS, then exported as static HTML for GitHub Pages. It uses no backend, API keys, analytics, or runtime data requests.
+An editorial AI engineering portfolio built with Next.js, TypeScript and CSS. The site exports as static HTML for the account’s root GitHub Pages site.
 
-## Run locally
+## Local development
 
-Requires Node.js 22 or newer.
+Use Node.js 22 or newer:
 
-```bash
+~~~bash
 npm ci
 npm run dev
-```
+~~~
 
-Open <http://localhost:3000/>.
+Open http://localhost:3000/.
 
 ## Production build
 
-```bash
+~~~bash
 npm run typecheck
 npm run build
-```
+~~~
 
-The static site is written to `out/`. To build for a different GitHub Pages repository name, set `NEXT_PUBLIC_BASE_PATH` to `/<repository-name>` for the build and deployment workflow. The helper in `data/portfolio.ts` applies the base path to public files such as the CV and custom PNG social preview.
+The static export is in \`out/\`. The GitHub Actions workflow in \`.github/workflows/deploy.yml\` builds and deploys it on pushes to \`main\`. In **Settings → Pages**, select **GitHub Actions** as the source. The root site is https://saivishwababu.github.io/.
 
-## Publish with GitHub Pages
+For a separate project site, set \`NEXT_PUBLIC_BASE_PATH\` to \`/<repository-name>\` during the build. Both Next.js and the public asset helper use this value.
 
-1. Use the `saivishwababu` repository under the `saivishwababu` account.
-2. From this folder, initialize and push the source:
+## Content and artwork
 
-```bash
-git init -b main
-git add .
-git commit -m "Build static AI portfolio"
-git remote add origin https://github.com/saivishwababu/saivishwababu.git
-git push -u origin main
-```
+- Edit \`data/portfolio.ts\` for personal details, projects, skills, experience and education.
+- Replace \`public/Sai_Vishwa_Babu_CV.pdf\` to update the downloadable CV.
+- The About section currently uses \`public/portrait-placeholder.svg\`. To add your photo, place it in \`public/\` and update the image source, dimensions and alt text in the \`About\` component in \`components/PortfolioSite.tsx\`. Update the figure caption there as well.
+- The original hero ribbon is \`public/manifold.svg\`. Regenerate it with \`python3 scripts/generate-manifold.py\`; no extra packages are needed.
+- The social preview and favicon are \`public/og-card.png\` and \`public/monogram.svg\`.
 
-3. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**.
-4. The included `.github/workflows/deploy.yml` builds the static export and deploys `out/` on every push to `main`. GitHub Pages serves the site at `https://saivishwababu.github.io/saivishwababu/`.
+Project details use native disclosure elements. The featured project filters, mobile menu, theme switch and back-to-top control work without a backend.
 
-This repository is configured as the account's root GitHub Pages site, so it uses root-relative asset paths. If you deploy it as a project site instead, set `NEXT_PUBLIC_BASE_PATH` to `/<repository-name>` in the GitHub Actions build step.
+## Research notes
 
-## Update content
-
-Edit `data/portfolio.ts` for personal details, featured and additional projects, skills, experience, education and certifications. Project cards have keyboard-accessible native disclosure details and the featured section has working category filters.
-
-Replace `public/Sai_Vishwa_Babu_CV.pdf` with the latest CV using the same filename. The CV is linked with a relative-to-base-path URL so downloads work under a GitHub Pages project subpath.
-
-## Project facts
-
-The RAG repository currently includes six handbooks totaling 343 pages and 32 test functions. Its README still contains an older one-handbook chunk count, so no chunk total is published. DermNet retrieval results are shown with the stated 230-query evaluation and limitations; the project is presented as research, not a clinical diagnostic tool. The DermNet dashboard is live at the CV-listed Pages URL. The Copilot URL from the CV redirects to Streamlit sign-in, so its project link identifies that access gate; no airline demo is linked because its availability could not be confirmed.
+The RAG repository includes six handbooks totaling 343 pages and 32 test functions. Its README retains an older chunk count, so no chunk count is displayed. DermNet results are research results, not clinical validation; limitations are included in the case study. The Copilot link identifies the Streamlit sign-in gate.

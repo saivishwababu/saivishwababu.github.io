@@ -81,12 +81,13 @@ export const moreProjects: Project[] = [
 ];
 
 export const skills = [
-  { title: "Programming", index: "01", items: ["Python", "SQL", "Java", "C++"] },
-  { title: "Machine learning", index: "02", items: ["PyTorch", "TensorFlow", "Scikit-learn", "NumPy", "Pandas", "Training & evaluation", "Clustering", "PCA", "UMAP"] },
-  { title: "LLMs & retrieval", index: "03", items: ["RAG", "Semantic search", "BM25", "Embeddings", "LLM evaluation", "LangChain", "Pydantic AI", "Hugging Face", "Sentence-Transformers", "ChromaDB", "Ollama"] },
+  { title: "Programming languages", index: "01", items: ["Python", "SQL", "Java", "C++"] },
+  { title: "Machine learning & deep learning", index: "02", items: ["PyTorch", "TensorFlow", "Scikit-learn", "NumPy", "Pandas", "Training & evaluation", "Clustering", "PCA", "UMAP"] },
+  { title: "Generative AI & LLM engineering", index: "03", items: ["RAG", "Semantic search", "BM25", "Embeddings", "LLM evaluation", "LangChain", "Pydantic AI", "Hugging Face", "Sentence-Transformers", "Ollama"] },
   { title: "Computer vision", index: "04", items: ["DINOv2", "CLIP", "ResNet50"] },
-  { title: "Application engineering", index: "05", items: ["FastAPI", "Flask", "Django", "REST APIs", "Streamlit"] },
-  { title: "Tools & systems", index: "06", items: ["Git", "GitHub", "GitLab", "Docker", "Linux", "AWS · basic"] },
+  { title: "Backend & APIs", index: "05", items: ["FastAPI", "Flask", "Django", "REST APIs", "Streamlit"] },
+  { title: "Databases & data engineering", index: "06", items: ["ChromaDB", "SQLite", "SQL"] },
+  { title: "Tools & infrastructure", index: "07", items: ["Git", "GitHub", "GitLab", "Docker", "Linux", "AWS · basic"] },
 ];
 
 export const experience = [

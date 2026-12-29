@@ -1,5 +1,35 @@
 import type { Project } from "@/data/portfolio";
 
+/** A simplified composition keeps diagram labels readable on narrow screens. */
+export function MobileProjectVisual({ kind }: { kind: Project["visual"] }) {
+  if (kind === "rag") return <svg className="project-visual-mobile" viewBox="0 0 360 170" role="img" aria-label="Query retrieves dense and BM25 results, fuses them, and produces a cited answer">
+    <path className="chart-grid" d="M72 85h20l17-38m-17 38 17 38m65-76 21 38m-21 38 21-38m56 0h19"/>
+    <g className="diagram-node"><rect x="8" y="66" width="64" height="38" rx="5"/><rect x="109" y="28" width="65" height="38" rx="5"/><rect x="109" y="104" width="65" height="38" rx="5"/><rect x="195" y="66" width="56" height="38" rx="5"/><rect x="270" y="66" width="82" height="38" rx="5"/></g>
+    <g className="diagram-label"><text x="40" y="90">Query</text><text x="141" y="51">Dense</text><text x="141" y="127">BM25</text><text x="223" y="90">RRF</text><text x="311" y="83">Cited</text><text x="311" y="97">answer</text></g>
+  </svg>;
+  if (kind === "agents") return <svg className="project-visual-mobile" viewBox="0 0 360 170" role="img" aria-label="Four agent stages exchange prose and structured uncertainty">
+    <path className="chart-grid" d="M82 52h18m80 0h18m80 0h18M42 96h276"/>
+    <g className="diagram-node"><rect x="4" y="32" width="78" height="40" rx="5"/><rect x="100" y="32" width="80" height="40" rx="5"/><rect x="198" y="32" width="80" height="40" rx="5"/><rect x="296" y="32" width="60" height="40" rx="5"/></g>
+    <g className="diagram-label"><text x="43" y="57">Research</text><text x="140" y="57">Analysis</text><text x="238" y="57">Review</text><text x="326" y="57">Memo</text><text x="180" y="119">Structured uncertainty</text></g>
+  </svg>;
+  if (kind === "entropy") return <svg className="project-visual-mobile" viewBox="0 0 360 170" role="img" aria-label="Entropy curves compared across sampling temperatures">
+    <path className="chart-grid" d="M35 25v112h300M35 99h300M35 61h300"/>
+    <path className="chart-line" d="M45 121c45-8 64-35 111-48s98-15 168-23"/><path className="chart-line alt" d="M45 130c43-7 69-22 111-35s104-16 168-19"/>
+    <g className="diagram-label"><text x="83" y="19">Entropy</text><text x="252" y="157">Context length</text></g>
+  </svg>;
+  if (kind === "vision") return <svg className="project-visual-mobile" viewBox="0 0 360 170" role="img" aria-label="Vision feature embeddings form clusters for nearest-neighbour retrieval">
+    <g className="embedding-points">{[[63,59],[82,45],[93,68],[65,82],[109,48],[140,108],[159,94],[174,116],[143,130],[182,100],[242,50],[263,38],[278,62],[248,76],[292,44]].map(([x,y])=><circle key={x} cx={x} cy={y} r="4"/>)}</g>
+    <g className="embedding-ring"><circle cx="84" cy="63" r="39"/><circle cx="159" cy="112" r="33"/><circle cx="267" cy="56" r="39"/></g>
+    <text className="diagram-label" x="245" y="151">Embedding clusters</text>
+  </svg>;
+  if (kind === "copilot") return <svg className="project-visual-mobile" viewBox="0 0 360 170" role="img" aria-label="CV and job description pass through role analysis to a tailored application">
+    <path className="chart-grid" d="M105 78h17m116 0h17"/>
+    <g className="diagram-node"><rect x="5" y="42" width="100" height="72" rx="5"/><rect x="122" y="42" width="116" height="72" rx="5"/><rect x="255" y="42" width="100" height="72" rx="5"/></g>
+    <g className="diagram-label"><text x="55" y="72">CV + job</text><text x="180" y="72">Role</text><text x="180" y="88">analysis</text><text x="305" y="72">Tailored</text><text x="305" y="88">output</text></g>
+  </svg>;
+  return null;
+}
+
 export function ProjectVisual({ kind }: { kind: Project["visual"] }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   if (kind === "rag") return <svg className="project-visual" viewBox="0 0 640 250" role="img" aria-label="Question split across dense and BM25 retrieval, combined with reciprocal rank fusion, then answered with source and page citations"><path {...common} d="M52 125h93m0 0 56-55m-56 55 56 55m0-110h110m-110 110h110m0-110 72 55m-72 55 72-55m0 0h110"/><g className="diagram-node"><rect x="22" y="98" width="72" height="54" rx="8"/><rect x="195" y="42" width="100" height="54" rx="8"/><rect x="195" y="154" width="100" height="54" rx="8"/><rect x="365" y="98" width="85" height="54" rx="8"/><rect x="535" y="98" width="80" height="54" rx="8"/></g><g className="diagram-label"><text x="58" y="130">question</text><text x="245" y="75">dense</text><text x="245" y="187">BM25</text><text x="408" y="130">rank fusion</text><text x="575" y="123">answer</text><text className="diagram-tiny" x="575" y="139">page cite</text></g><circle className="flow-dot" cx="130" cy="125" r="3"/></svg>;
